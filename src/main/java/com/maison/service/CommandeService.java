@@ -37,7 +37,7 @@ public class CommandeService {
         appareilDao.mettreAJourEtatEtParametre(miseAJour);
 
         String action = etat ? "Allumage" : "Extinction";
-        journalDao.ajouter(utilisateur.getId(), "COMMANDE",
+        journalDao.ajouter(utilisateur.getId(), null, "COMMANDE",
                 action + " de « " + appareil.getNom() + " » (paramètre " + parametre + ")");
 
         return miseAJour;

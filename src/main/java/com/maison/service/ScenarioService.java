@@ -36,15 +36,15 @@ public class ScenarioService {
 
         List<ActionScenario> actions = scenarioDao.trouverActions(scenario.getId());
         scenarioDao.appliquerActions(actions);
-        journalDao.ajouter(utilisateur.getId(), "SCENARIO",
+        journalDao.ajouter(utilisateur.getId(), scenario.getIdMaison(), "SCENARIO",
                 "Scénario « " + scenario.getNom() + " » activé (" + actions.size() + " actions)");
     }
 
     /** Activation par une règle d'automatisation : pas de session, donc pas de contrôle utilisateur. */
-    public void activerParId(int idScenario) {
+    public void activerParId(int idScenario, int idMaison) {
         List<ActionScenario> actions = scenarioDao.trouverActions(idScenario);
         scenarioDao.appliquerActions(actions);
-        journalDao.ajouter(null, "SCENARIO",
+        journalDao.ajouter(null, idMaison, "SCENARIO",
                 "Scénario n° " + idScenario + " activé par une règle (" + actions.size() + " actions)");
     }
 }

@@ -72,16 +72,16 @@ public class MoteurService {
                 appliquerSurAppareil(action);
                 appliquees++;
             } else if (action.getIdScenario() != null) {
-                scenarioService.activerParId(action.getIdScenario());
+                scenarioService.activerParId(action.getIdScenario(), idMaison);
                 appliquees++;
             }
         }
 
         for (String conflit : resultat.conflits()) {
-            journalDao.ajouter(null, "CONFLIT", conflit);
+            journalDao.ajouter(null, idMaison, "CONFLIT", conflit);
         }
         for (Regle r : declenchees) {
-            journalDao.ajouter(null, "REGLE", "Règle « " + r.getNom() + " » déclenchée");
+            journalDao.ajouter(null, idMaison, "REGLE", "Règle « " + r.getNom() + " » déclenchée");
         }
 
         // 5. Relevés de consommation des appareils allumés (RF22, RF23)
@@ -142,7 +142,8 @@ public class MoteurService {
         }
         alerteDao.creer(idMaison, "Seuil journalier de " + maison.getSeuilJournalierKwh()
                 + " kWh dépassé : appareils non essentiels éteints.");
-        journalDao.ajouter(null, "ALERTE", "Plafond de consommation atteint pour la maison " + idMaison);
+        journalDao.ajouter(null, idMaison, "ALERTE",
+                "Plafond de consommation atteint pour la maison " + idMaison);
         return true;
     }
 }

@@ -289,3 +289,16 @@ CREATE TABLE tarif (
                        heure_fin    TIME NOT NULL,
                        CONSTRAINT chk_prix CHECK (prix_kwh >= 0)
 ) ENGINE=InnoDB;
+CREATE TABLE journal (
+                         id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+                         id_utilisateur  INT NULL,
+                         id_maison       INT NULL,
+                         type_evenement  VARCHAR(50) NOT NULL,
+                         detail          VARCHAR(500),
+                         date_heure      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                         CONSTRAINT fk_journal_user FOREIGN KEY (id_utilisateur)
+                             REFERENCES utilisateur(id) ON DELETE SET NULL,
+                         CONSTRAINT fk_journal_maison FOREIGN KEY (id_maison)
+                             REFERENCES maison(id) ON DELETE CASCADE,
+                         INDEX idx_journal_type_date (type_evenement, date_heure)
+) ENGINE=InnoDB;
