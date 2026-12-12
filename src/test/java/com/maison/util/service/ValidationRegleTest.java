@@ -71,4 +71,13 @@ class ValidationRegleTest {
                 service.creer("Test", 1, 1, 60, TypeCondition.TEMPERATURE, Operateur.SUPERIEUR,
                         "80", 1, true, 20));
     }
+
+    @Test
+    void refuseThermostatHorsPlage() {
+        connecterResident();
+        // Appareil 2 = Thermostat salon de la base de démo (la validation échoue avant toute écriture)
+        assertThrows(ValidationException.class, () ->
+                service.creer("Test", 1, 1, 60, TypeCondition.HEURE, Operateur.SUPERIEUR_EGAL,
+                        "22:00", 2, true, 35));
+    }
 }
