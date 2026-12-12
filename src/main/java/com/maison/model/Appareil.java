@@ -37,4 +37,8 @@ public class Appareil {
     public double getPuissanceKw() {
         return puissanceW / 1000.0;
     }
+    @Override
+    public String toString() {
+        return nom + (etat ? " : allumé" : " : éteint");
+    }
 }

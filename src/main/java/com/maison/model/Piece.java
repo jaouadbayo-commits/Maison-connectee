@@ -22,4 +22,8 @@ public class Piece {
     public String getType() { return type; }
     public double getSurface() { return surface; }
     public int getIdMaison() { return idMaison; }
+    @Override
+    public String toString() {
+        return nom + " (" + surface + " m²)";
+    }
 }
