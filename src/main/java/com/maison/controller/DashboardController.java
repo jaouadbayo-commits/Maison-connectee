@@ -23,7 +23,7 @@ public class DashboardController {
         fenetre.initOwner(proprietaire);
         fenetre.setTitle("Tableau de bord");
 
-        // LineChart : évolution par jour
+        // LineChart : évolution par jour (ordre conservé par le DAO)
         LineChart<String, Number> courbe = new LineChart<>(new CategoryAxis(), new NumberAxis());
         courbe.setTitle("Consommation par jour (kWh)");
         courbe.setLegendVisible(false);
@@ -50,6 +50,7 @@ public class DashboardController {
         Label regles = new Label("Règles déclenchées : " + t.reglesDeclenchees());
         cout.setStyle("-fx-font-weight: bold;");
 
+        // Alertes récentes (RF24)
         VBox alertes = new VBox(4, new Label("Alertes récentes"));
         for (String alerte : t.alertes()) {
             alertes.getChildren().add(new Label("• " + alerte));
