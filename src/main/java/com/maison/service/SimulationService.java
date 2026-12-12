@@ -74,6 +74,10 @@ public class SimulationService {
         this.vitesse = nouvelle;
     }
 
+    public Vitesse getVitesse() {
+        return vitesse;
+    }
+
     public synchronized void arreter() {
         if (executeur != null) {
             executeur.shutdownNow();
@@ -81,15 +85,19 @@ public class SimulationService {
         }
     }
 
-    /** Un tick : avance l'horloge virtuelle et calcule les nouvelles valeurs des capteurs. */
+    /** Un tick : avance l'horloge virtuelle et transmet l'état. Une erreur ne doit pas arrêter la simulation. */
     private void tick() {
         if (enPause) {
             return;
         }
-        heureVirtuelle = heureVirtuelle.plusSeconds(vitesse.getFacteur());
-        Etat etat = calculerEtat(heureVirtuelle);
-        Consumer<Etat> callback = this.surTick;
-        callback.accept(etat);
+        try {
+            heureVirtuelle = heureVirtuelle.plusSeconds(vitesse.getFacteur());
+            Etat etat = calculerEtat(heureVirtuelle);
+            surTick.accept(etat);
+        } catch (RuntimeException e) {
+            System.err.println("Erreur pendant le tick de simulation : " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     /**

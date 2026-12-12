@@ -16,6 +16,7 @@ import com.maison.model.Utilisateur;
 import com.maison.service.CommandeService;
 import com.maison.service.DashboardService;
 import com.maison.service.MaisonException;
+import com.maison.service.MoteurService;
 import com.maison.service.ScenarioService;
 import com.maison.service.SimulationService;
 import com.maison.util.Session;
@@ -42,6 +43,8 @@ import java.util.List;
 public class MainApp extends Application {
 
     private final SimulationService simulation = new SimulationService(LocalDateTime.of(2026, 12, 12, 8, 0));
+    private final MoteurService moteur = new MoteurService();
+    private volatile Integer idMaisonSimulee = null; // null tant qu'aucune maison n'est affichée
     private Label libelleCapteurs;
     private final MaisonDao maisonDao = new MaisonDao();
     private final PieceDao pieceDao = new PieceDao();
@@ -104,12 +107,20 @@ public class MainApp extends Application {
         commandesSimulation.setPadding(new Insets(10, 0, 0, 0));
         racine.setBottom(commandesSimulation);
 
-        // Le moteur appelle ce callback depuis son thread : Platform.runLater ramène la mise à jour dans JavaFX
-        simulation.surTick(etat -> Platform.runLater(() ->
-                libelleCapteurs.setText(String.format("%s   |   Extérieur : %.1f °C   |   Luminosité : %.0f %%",
-                        etat.heure().toLocalTime().withSecond(0),
-                        etat.temperatureExterieure(),
-                        etat.luminosite()))));
+        // À chaque tick : le moteur traite les règles de la maison (thread de simulation),
+        // puis l'affichage est mis à jour dans le thread JavaFX
+        simulation.surTick(etat -> {
+            Integer idMaison = idMaisonSimulee;
+            if (idMaison != null) {
+                double heures = simulation.getVitesse().getFacteur() / 3600.0;
+                moteur.traiterTick(idMaison, etat, heures);
+            }
+            Platform.runLater(() ->
+                    libelleCapteurs.setText(String.format("%s   |   Extérieur : %.1f °C   |   Luminosité : %.0f %%",
+                            etat.heure().toLocalTime().withSecond(0),
+                            etat.temperatureExterieure(),
+                            etat.luminosite())));
+        });
 
         simulation.demarrer();
         simulation.mettrePause(); // démarrage en pause, l'utilisateur lance avec « Lancer »
@@ -120,6 +131,7 @@ public class MainApp extends Application {
         } else {
             Maison maison = maisons.get(0);
             titre.setText("Maison : " + maison.getNom() + " - " + maison.getAdresse());
+            idMaisonSimulee = maison.getId(); // le moteur traite cette maison à chaque tick
 
             // Tableau de bord (RF24, RF25)
             Button tableauBord = new Button("Tableau de bord");
@@ -248,8 +260,9 @@ public class MainApp extends Application {
         alerte.showAndWait();
     }
 
-    /** Vide la session puis renvoie à l'écran de connexion. */
+    /** Arrête le moteur pour cette maison, puis vide la session et renvoie à la connexion. */
     private void seDeconnecter() {
+        idMaisonSimulee = null; // le moteur ne traite plus la maison de l'utilisateur déconnecté
         Session.fermer();
         new LoginController(stage, this::afficherAccueil).afficher();
     }
