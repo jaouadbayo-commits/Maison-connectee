@@ -12,9 +12,11 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.sql.Types;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Map;
 
 /** Accès aux tables regle, condition_regle et action_regle (RF15 à RF18). */
@@ -33,6 +35,19 @@ public class RegleDao {
             "SELECT a.id, a.id_regle, a.id_appareil, a.id_scenario, a.etat_cible, a.parametre_cible " +
                     "FROM action_regle a JOIN regle r ON r.id = a.id_regle " +
                     "WHERE r.id_maison = ? ORDER BY a.id";
+
+    private static final String SQL_INSERT_REGLE =
+            "INSERT INTO regle (nom, id_maison, priorite, active, delai_min_secondes) VALUES (?, ?, ?, ?, ?)";
+
+    private static final String SQL_INSERT_CONDITION =
+            "INSERT INTO condition_regle (id_regle, type, operateur, valeur) VALUES (?, ?, ?, ?)";
+
+    private static final String SQL_INSERT_ACTION =
+            "INSERT INTO action_regle (id_regle, id_appareil, id_scenario, etat_cible, parametre_cible) " +
+                    "VALUES (?, ?, ?, ?, ?)";
+
+    private static final String SQL_MAJ_ACTIVE =
+            "UPDATE regle SET active = ? WHERE id = ?";
 
     /**
      * Règles actives d'une maison, avec leurs conditions et actions chargées.
@@ -104,5 +119,70 @@ public class RegleDao {
             throw new MaisonException("Lecture des règles impossible", e);
         }
         return ordre;
+    }
+
+    /** Crée une règle avec sa condition et son action, dans une seule transaction (RF15). */
+    public int creer(String nom, int idMaison, int priorite, int delaiSecondes,
+                     Condition condition, Action action) {
+        try (Connection c = DatabaseConnection.getConnection()) {
+            c.setAutoCommit(false);
+            try {
+                int idRegle;
+                try (PreparedStatement ps = c.prepareStatement(SQL_INSERT_REGLE, Statement.RETURN_GENERATED_KEYS)) {
+                    ps.setString(1, nom);
+                    ps.setInt(2, idMaison);
+                    ps.setInt(3, priorite);
+                    ps.setBoolean(4, true);
+                    ps.setInt(5, delaiSecondes);
+                    ps.executeUpdate();
+                    try (ResultSet cles = ps.getGeneratedKeys()) {
+                        cles.next();
+                        idRegle = cles.getInt(1);
+                    }
+                }
+                try (PreparedStatement ps = c.prepareStatement(SQL_INSERT_CONDITION)) {
+                    ps.setInt(1, idRegle);
+                    ps.setString(2, condition.getType().name());
+                    ps.setString(3, condition.getOperateur().getSymbole());
+                    ps.setString(4, condition.getValeur());
+                    ps.executeUpdate();
+                }
+                try (PreparedStatement ps = c.prepareStatement(SQL_INSERT_ACTION)) {
+                    ps.setInt(1, idRegle);
+                    if (action.getIdAppareil() == null) {
+                        ps.setNull(2, Types.INTEGER);
+                    } else {
+                        ps.setInt(2, action.getIdAppareil());
+                    }
+                    if (action.getIdScenario() == null) {
+                        ps.setNull(3, Types.INTEGER);
+                    } else {
+                        ps.setInt(3, action.getIdScenario());
+                    }
+                    ps.setBoolean(4, action.isEtatCible());
+                    ps.setDouble(5, action.getParametreCible());
+                    ps.executeUpdate();
+                }
+                c.commit();
+                return idRegle;
+            } catch (SQLException e) {
+                c.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new MaisonException("Création de la règle impossible", e);
+        }
+    }
+
+    /** Active ou désactive une règle (RF18). */
+    public void changerActive(int idRegle, boolean active) {
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(SQL_MAJ_ACTIVE)) {
+            ps.setBoolean(1, active);
+            ps.setInt(2, idRegle);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new MaisonException("Modification de la règle impossible", e);
+        }
     }
 }
