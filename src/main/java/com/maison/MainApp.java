@@ -17,6 +17,7 @@ import com.maison.model.Scenario;
 import com.maison.model.Utilisateur;
 import com.maison.service.CommandeService;
 import com.maison.service.DashboardService;
+import com.maison.service.ExportService;
 import com.maison.service.MaisonException;
 import com.maison.service.MoteurService;
 import com.maison.service.ScenarioService;
@@ -37,8 +38,10 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
+import java.io.File;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -55,6 +58,7 @@ public class MainApp extends Application {
     private final CommandeService commandeService = new CommandeService();
     private final ScenarioService scenarioService = new ScenarioService();
     private final DashboardService dashboardService = new DashboardService();
+    private final ExportService exportService = new ExportService();
     private Stage stage;
 
     @Override
@@ -73,7 +77,7 @@ public class MainApp extends Application {
         BorderPane racine = new BorderPane();
         racine.setPadding(new Insets(15));
 
-        // Barre du haut : titre, boutons d'administration (admin seulement) et déconnexion
+        // Barre du haut : titre, boutons et déconnexion
         Label titre = new Label("Bienvenue " + utilisateur.getPrenom());
         titre.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
@@ -94,7 +98,6 @@ public class MainApp extends Application {
             administration.setOnAction(e -> new AdminController().afficher(stage));
             barre.getChildren().add(2, administration);
 
-            // Journal global (RF28) : réservé à l'administrateur
             Button journal = new Button("Journal");
             journal.setOnAction(e -> new JournalController().afficher(stage));
             barre.getChildren().add(2, journal);
@@ -155,6 +158,28 @@ public class MainApp extends Application {
             Button mesRegles = new Button("Mes règles");
             mesRegles.setOnAction(e -> new RegleController(maison.getId()).afficher(stage));
             barre.getChildren().add(2, mesRegles);
+
+            // Export CSV des rapports de consommation (RF27)
+            Button exporter = new Button("Exporter CSV");
+            exporter.setOnAction(e -> {
+                FileChooser choix = new FileChooser();
+                choix.setTitle("Enregistrer le rapport de consommation");
+                choix.setInitialFileName("consommation_maison.csv");
+                choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Fichier CSV", "*.csv"));
+                File fichier = choix.showSaveDialog(stage);
+                if (fichier != null) {
+                    try {
+                        exportService.exporterConsommationCsv(maison.getId(), fichier.toPath());
+                        Alert ok = new Alert(Alert.AlertType.INFORMATION,
+                                "Rapport enregistré : " + fichier.getAbsolutePath());
+                        ok.setHeaderText("Export CSV");
+                        ok.showAndWait();
+                    } catch (MaisonException ex) {
+                        afficherErreur(ex.getMessage());
+                    }
+                }
+            });
+            barre.getChildren().add(2, exporter);
 
             ListView<Piece> listePieces = new ListView<>();
             listePieces.setPrefWidth(250);
