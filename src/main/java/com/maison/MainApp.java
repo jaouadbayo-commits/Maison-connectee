@@ -2,6 +2,7 @@ package com.maison;
 
 import com.maison.controller.AdminController;
 import com.maison.controller.DashboardController;
+import com.maison.controller.JournalController;
 import com.maison.controller.LoginController;
 import com.maison.controller.RegleController;
 import com.maison.dao.AppareilDao;
@@ -87,11 +88,16 @@ public class MainApp extends Application {
         barre.setPadding(new Insets(0, 0, 15, 0));
         racine.setTop(barre);
 
-        // RF4 : le bouton d'administration n'existe que pour l'administrateur
+        // RF4 : les boutons d'administration n'existent que pour l'administrateur
         if (utilisateur.getRole() == Role.ADMIN) {
             Button administration = new Button("Administration");
             administration.setOnAction(e -> new AdminController().afficher(stage));
             barre.getChildren().add(2, administration);
+
+            // Journal global (RF28) : réservé à l'administrateur
+            Button journal = new Button("Journal");
+            journal.setOnAction(e -> new JournalController().afficher(stage));
+            barre.getChildren().add(2, journal);
         }
 
         // Bandeau de simulation : boutons Lancer / Pause et état des capteurs (RF20, RF21)
