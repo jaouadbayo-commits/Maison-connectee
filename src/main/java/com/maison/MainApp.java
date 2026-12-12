@@ -73,6 +73,11 @@ public class MainApp extends Application {
         simulation.arreter(); // ferme le thread de simulation à la fermeture de la fenêtre
     }
 
+    /** Feuille de style commune, appliquée à chaque scène de l'application. */
+    private String feuilleStyle() {
+        return getClass().getResource("/css/style.css").toExternalForm();
+    }
+
     /** Affiche la maison de l'utilisateur connecté (RG2 : il ne voit que sa maison). */
     private void afficherAccueil(Utilisateur utilisateur) {
         BorderPane racine = new BorderPane();
@@ -80,12 +85,13 @@ public class MainApp extends Application {
 
         // Barre du haut : titre, boutons et déconnexion
         Label titre = new Label("Bienvenue " + utilisateur.getPrenom());
-        titre.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
+        titre.getStyleClass().add("titre-maison");
 
         Region espace = new Region();
         HBox.setHgrow(espace, Priority.ALWAYS);
 
         Button deconnexion = new Button("Se déconnecter");
+        deconnexion.getStyleClass().add("button-danger");
         deconnexion.setOnAction(e -> seDeconnecter());
 
         HBox barre = new HBox(10, titre, espace, deconnexion);
@@ -116,8 +122,10 @@ public class MainApp extends Application {
 
         // Bandeau de simulation : boutons Lancer / Pause et état des capteurs (RF20, RF21)
         libelleCapteurs = new Label("Simulation en pause");
+        libelleCapteurs.getStyleClass().add("bandeau-simulation");
 
         Button lancer = new Button("Lancer");
+        lancer.getStyleClass().add("button-principal");
         lancer.setOnAction(e -> simulation.reprendre());
 
         Button pause = new Button("Pause");
@@ -230,6 +238,7 @@ public class MainApp extends Application {
             HBox.setHgrow(champParametre, Priority.ALWAYS);
 
             Button appliquer = new Button("Appliquer");
+            appliquer.getStyleClass().add("button-principal");
             HBox ligneParametre = new HBox(8, champParametre, appliquer);
 
             bascule.setDisable(true);
@@ -273,6 +282,7 @@ public class MainApp extends Application {
             listeScenarios.getItems().setAll(scenarioDao.trouverParMaison(maison.getId()));
 
             Button activerScenario = new Button("Activer le scénario");
+            activerScenario.getStyleClass().add("button-principal");
             activerScenario.setMaxWidth(Double.MAX_VALUE);
             activerScenario.setDisable(true);
 
@@ -306,7 +316,9 @@ public class MainApp extends Application {
         }
 
         stage.setTitle("Maison connectée - " + utilisateur.getPrenom() + " " + utilisateur.getNom());
-        stage.setScene(new Scene(racine, 800, 650));
+        Scene scene = new Scene(racine, 800, 650);
+        scene.getStylesheets().add(feuilleStyle());
+        stage.setScene(scene);
     }
 
     /** Envoie la commande au service, puis recharge la liste en gardant l'appareil sélectionné. */
