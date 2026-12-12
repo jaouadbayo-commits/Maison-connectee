@@ -3,6 +3,7 @@ package com.maison;
 import com.maison.controller.AdminController;
 import com.maison.controller.DashboardController;
 import com.maison.controller.LoginController;
+import com.maison.controller.RegleController;
 import com.maison.dao.AppareilDao;
 import com.maison.dao.MaisonDao;
 import com.maison.dao.PieceDao;
@@ -143,6 +144,11 @@ public class MainApp extends Application {
                 }
             });
             barre.getChildren().add(2, tableauBord);
+
+            // Mes règles (RF15, RF18)
+            Button mesRegles = new Button("Mes règles");
+            mesRegles.setOnAction(e -> new RegleController(maison.getId()).afficher(stage));
+            barre.getChildren().add(2, mesRegles);
 
             ListView<Piece> listePieces = new ListView<>();
             listePieces.setPrefWidth(250);

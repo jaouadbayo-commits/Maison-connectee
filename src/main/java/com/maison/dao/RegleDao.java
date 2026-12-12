@@ -26,6 +26,10 @@ public class RegleDao {
             "SELECT id, nom, id_maison, priorite, active, delai_min_secondes " +
                     "FROM regle WHERE id_maison = ? AND active = TRUE ORDER BY id";
 
+    private static final String SQL_TOUTES_REGLES =
+            "SELECT id, nom, id_maison, priorite, active, delai_min_secondes " +
+                    "FROM regle WHERE id_maison = ? ORDER BY id";
+
     private static final String SQL_CONDITIONS =
             "SELECT c.id, c.id_regle, c.type, c.operateur, c.valeur " +
                     "FROM condition_regle c JOIN regle r ON r.id = c.id_regle " +
@@ -119,6 +123,29 @@ public class RegleDao {
             throw new MaisonException("Lecture des règles impossible", e);
         }
         return ordre;
+    }
+
+    /** Toutes les règles d'une maison, actives ou non (pour l'écran de gestion, RF18). */
+    public List<Regle> trouverToutesParMaison(int idMaison) {
+        List<Regle> regles = new ArrayList<>();
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(SQL_TOUTES_REGLES)) {
+            ps.setInt(1, idMaison);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    regles.add(new Regle(
+                            rs.getInt("id"),
+                            rs.getString("nom"),
+                            rs.getInt("id_maison"),
+                            rs.getInt("priorite"),
+                            rs.getBoolean("active"),
+                            rs.getInt("delai_min_secondes")));
+                }
+            }
+        } catch (SQLException e) {
+            throw new MaisonException("Lecture des règles impossible", e);
+        }
+        return regles;
     }
 
     /** Crée une règle avec sa condition et son action, dans une seule transaction (RF15). */
