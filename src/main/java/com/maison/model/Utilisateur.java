@@ -26,4 +26,8 @@ public class Utilisateur {
     public String getEmail() { return email; }
     public String getMotDePasseHache() { return motDePasseHache; }
     public Role getRole() { return role; }
+    @Override
+    public String toString() {
+        return prenom + " " + nom + " (" + email + ") - " + role;
+    }
 }

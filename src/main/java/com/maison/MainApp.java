@@ -1,5 +1,6 @@
 package com.maison;
 
+import com.maison.controller.AdminController;
 import com.maison.controller.DashboardController;
 import com.maison.controller.LoginController;
 import com.maison.dao.AppareilDao;
@@ -9,6 +10,7 @@ import com.maison.dao.ScenarioDao;
 import com.maison.model.Appareil;
 import com.maison.model.Maison;
 import com.maison.model.Piece;
+import com.maison.model.Role;
 import com.maison.model.Scenario;
 import com.maison.model.Utilisateur;
 import com.maison.service.CommandeService;
@@ -56,7 +58,7 @@ public class MainApp extends Application {
         BorderPane racine = new BorderPane();
         racine.setPadding(new Insets(15));
 
-        // Barre du haut : titre, tableau de bord et déconnexion
+        // Barre du haut : titre, boutons d'administration (admin seulement) et déconnexion
         Label titre = new Label("Bienvenue " + utilisateur.getPrenom());
         titre.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
@@ -70,6 +72,13 @@ public class MainApp extends Application {
         barre.setAlignment(Pos.CENTER_LEFT);
         barre.setPadding(new Insets(0, 0, 15, 0));
         racine.setTop(barre);
+
+        // RF4 : le bouton d'administration n'existe que pour l'administrateur
+        if (utilisateur.getRole() == Role.ADMIN) {
+            Button administration = new Button("Administration");
+            administration.setOnAction(e -> new AdminController().afficher(stage));
+            barre.getChildren().add(2, administration);
+        }
 
         List<Maison> maisons = maisonDao.trouverParProprietaire(utilisateur.getId());
         if (maisons.isEmpty()) {
@@ -87,7 +96,7 @@ public class MainApp extends Application {
                     afficherErreur(ex.getMessage());
                 }
             });
-            barre.getChildren().add(2, tableauBord); // avant « Se déconnecter »
+            barre.getChildren().add(2, tableauBord);
 
             ListView<Piece> listePieces = new ListView<>();
             listePieces.setPrefWidth(250);
