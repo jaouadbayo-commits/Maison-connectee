@@ -4,12 +4,15 @@ import com.maison.controller.LoginController;
 import com.maison.dao.AppareilDao;
 import com.maison.dao.MaisonDao;
 import com.maison.dao.PieceDao;
+import com.maison.dao.ScenarioDao;
 import com.maison.model.Appareil;
 import com.maison.model.Maison;
 import com.maison.model.Piece;
+import com.maison.model.Scenario;
 import com.maison.model.Utilisateur;
 import com.maison.service.CommandeService;
 import com.maison.service.MaisonException;
+import com.maison.service.ScenarioService;
 import com.maison.util.Session;
 import javafx.application.Application;
 import javafx.geometry.Insets;
@@ -34,7 +37,9 @@ public class MainApp extends Application {
     private final MaisonDao maisonDao = new MaisonDao();
     private final PieceDao pieceDao = new PieceDao();
     private final AppareilDao appareilDao = new AppareilDao();
+    private final ScenarioDao scenarioDao = new ScenarioDao();
     private final CommandeService commandeService = new CommandeService();
+    private final ScenarioService scenarioService = new ScenarioService();
     private Stage stage;
 
     @Override
@@ -77,7 +82,7 @@ public class MainApp extends Application {
             ListView<Appareil> listeAppareils = new ListView<>();
             listeAppareils.setPrefWidth(350);
 
-            // Commandes : bascule, puis réglage du paramètre
+            // Commandes d'appareils : bascule, puis réglage du paramètre
             Button bascule = new Button("Allumer / Éteindre");
             bascule.setMaxWidth(Double.MAX_VALUE);
 
@@ -123,16 +128,47 @@ public class MainApp extends Application {
                 }
             });
 
+            // Scénarios : liste et activation en un clic (RF12, RF14)
+            ListView<Scenario> listeScenarios = new ListView<>();
+            listeScenarios.setPrefHeight(150);
+            listeScenarios.getItems().setAll(scenarioDao.trouverParMaison(maison.getId()));
+
+            Button activerScenario = new Button("Activer le scénario");
+            activerScenario.setMaxWidth(Double.MAX_VALUE);
+            activerScenario.setDisable(true);
+
+            listeScenarios.getSelectionModel().selectedItemProperty().addListener((obs, ancien, scenario) ->
+                    activerScenario.setDisable(scenario == null));
+
+            activerScenario.setOnAction(e -> {
+                Scenario scenario = listeScenarios.getSelectionModel().getSelectedItem();
+                try {
+                    scenarioService.activer(scenario);
+                    // Recharge les appareils de la pièce affichée, pour voir les changements
+                    Piece piece = listePieces.getSelectionModel().getSelectedItem();
+                    if (piece != null) {
+                        listeAppareils.getItems().setAll(appareilDao.trouverParPiece(piece.getId()));
+                    }
+                    Alert ok = new Alert(Alert.AlertType.INFORMATION,
+                            "Scénario « " + scenario.getNom() + " » activé.");
+                    ok.setHeaderText("Scénario");
+                    ok.showAndWait();
+                } catch (MaisonException ex) {
+                    afficherErreur(ex.getMessage());
+                }
+            });
+
             VBox gauche = new VBox(8, new Label("Pièces"), listePieces);
             VBox droite = new VBox(8, new Label("Appareils"), listeAppareils, bascule, ligneParametre);
+            VBox bas = new VBox(8, new Label("Scénarios"), listeScenarios, activerScenario);
 
-            racine.setLeft(gauche);
-            racine.setCenter(droite);
-            BorderPane.setMargin(gauche, new Insets(0, 15, 0, 0));
+            HBox milieu = new HBox(15, gauche, droite);
+            VBox contenu = new VBox(15, milieu, bas);
+            racine.setCenter(contenu);
         }
 
         stage.setTitle("Maison connectée - " + utilisateur.getPrenom() + " " + utilisateur.getNom());
-        stage.setScene(new Scene(racine, 750, 480));
+        stage.setScene(new Scene(racine, 800, 650));
     }
 
     /** Envoie la commande au service, puis recharge la liste en gardant l'appareil sélectionné. */
@@ -152,7 +188,7 @@ public class MainApp extends Application {
 
     private void afficherErreur(String message) {
         Alert alerte = new Alert(Alert.AlertType.ERROR, message);
-        alerte.setHeaderText("Commande impossible");
+        alerte.setHeaderText("Opération impossible");
         alerte.showAndWait();
     }
 
