@@ -181,6 +181,28 @@ public class MainApp extends Application {
             });
             barre.getChildren().add(2, exporter);
 
+            // Export PDF des rapports de consommation (RF27)
+            Button exporterPdf = new Button("Exporter PDF");
+            exporterPdf.setOnAction(e -> {
+                FileChooser choix = new FileChooser();
+                choix.setTitle("Enregistrer le rapport PDF");
+                choix.setInitialFileName("consommation_maison.pdf");
+                choix.getExtensionFilters().add(new FileChooser.ExtensionFilter("Fichier PDF", "*.pdf"));
+                File fichier = choix.showSaveDialog(stage);
+                if (fichier != null) {
+                    try {
+                        exportService.exporterConsommationPdf(maison.getId(), fichier.toPath());
+                        Alert ok = new Alert(Alert.AlertType.INFORMATION,
+                                "Rapport PDF enregistré : " + fichier.getAbsolutePath());
+                        ok.setHeaderText("Export PDF");
+                        ok.showAndWait();
+                    } catch (MaisonException ex) {
+                        afficherErreur(ex.getMessage());
+                    }
+                }
+            });
+            barre.getChildren().add(2, exporterPdf);
+
             ListView<Piece> listePieces = new ListView<>();
             listePieces.setPrefWidth(250);
             listePieces.getItems().setAll(pieceDao.trouverParMaison(maison.getId()));
