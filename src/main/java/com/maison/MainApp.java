@@ -93,6 +93,11 @@ public class MainApp extends Application {
         barre.setPadding(new Insets(0, 0, 15, 0));
         racine.setTop(barre);
 
+        // RF28 : chaque utilisateur consulte son propre journal
+        Button monJournal = new Button("Mon journal");
+        monJournal.setOnAction(e -> new JournalController(utilisateur.getId()).afficher(stage));
+        barre.getChildren().add(1, monJournal);
+
         // RF4 : les boutons d'administration n'existent que pour l'administrateur
         if (utilisateur.getRole() == Role.ADMIN) {
             Button administration = new Button("Administration");

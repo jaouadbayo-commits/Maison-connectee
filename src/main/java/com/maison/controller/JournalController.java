@@ -23,11 +23,22 @@ public class JournalController {
     private static final String TOUS = "Tous";
 
     private final JournalDao journalDao = new JournalDao();
+    private final Integer idUtilisateur; // null = journal global (administrateur)
+
+    /** Journal global, réservé à l'administrateur. */
+    public JournalController() {
+        this.idUtilisateur = null;
+    }
+
+    /** Journal personnel d'un résident : ne contient que ses propres actions. */
+    public JournalController(int idUtilisateur) {
+        this.idUtilisateur = idUtilisateur;
+    }
 
     public void afficher(Stage proprietaire) {
         Stage fenetre = new Stage();
         fenetre.initOwner(proprietaire);
-        fenetre.setTitle("Journal d'événements");
+        fenetre.setTitle(idUtilisateur == null ? "Journal d'événements" : "Mon journal");
 
         ComboBox<String> type = new ComboBox<>();
         type.getItems().setAll(TOUS, "CONNEXION", "COMMANDE", "SCENARIO", "REGLE", "CONFLIT", "ALERTE");
@@ -45,7 +56,9 @@ public class JournalController {
             String t = TOUS.equals(type.getValue()) ? null : type.getValue();
             LocalDateTime d = debut.getValue().atStartOfDay();
             LocalDateTime f = fin.getValue().plusDays(1).atStartOfDay();
-            List<Evenement> evenements = journalDao.rechercher(t, d, f);
+            List<Evenement> evenements = idUtilisateur == null
+                    ? journalDao.rechercher(t, d, f)
+                    : journalDao.rechercherPourUtilisateur(idUtilisateur, t, d, f);
             liste.getItems().clear();
             for (Evenement ev : evenements) {
                 liste.getItems().add(ev.dateHeure().toString().replace('T', ' ')
