@@ -17,8 +17,10 @@ import com.maison.service.CommandeService;
 import com.maison.service.DashboardService;
 import com.maison.service.MaisonException;
 import com.maison.service.ScenarioService;
+import com.maison.service.SimulationService;
 import com.maison.util.Session;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -34,10 +36,13 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public class MainApp extends Application {
 
+    private final SimulationService simulation = new SimulationService(LocalDateTime.of(2026, 12, 12, 8, 0));
+    private Label libelleCapteurs;
     private final MaisonDao maisonDao = new MaisonDao();
     private final PieceDao pieceDao = new PieceDao();
     private final AppareilDao appareilDao = new AppareilDao();
@@ -51,6 +56,11 @@ public class MainApp extends Application {
     public void start(Stage stage) {
         this.stage = stage;
         new LoginController(stage, this::afficherAccueil).afficher();
+    }
+
+    @Override
+    public void stop() {
+        simulation.arreter(); // ferme le thread de simulation à la fermeture de la fenêtre
     }
 
     /** Affiche la maison de l'utilisateur connecté (RG2 : il ne voit que sa maison). */
@@ -79,6 +89,30 @@ public class MainApp extends Application {
             administration.setOnAction(e -> new AdminController().afficher(stage));
             barre.getChildren().add(2, administration);
         }
+
+        // Bandeau de simulation : boutons Lancer / Pause et état des capteurs (RF20, RF21)
+        libelleCapteurs = new Label("Simulation en pause");
+
+        Button lancer = new Button("Lancer");
+        lancer.setOnAction(e -> simulation.reprendre());
+
+        Button pause = new Button("Pause");
+        pause.setOnAction(e -> simulation.mettrePause());
+
+        HBox commandesSimulation = new HBox(8, lancer, pause, libelleCapteurs);
+        commandesSimulation.setAlignment(Pos.CENTER_LEFT);
+        commandesSimulation.setPadding(new Insets(10, 0, 0, 0));
+        racine.setBottom(commandesSimulation);
+
+        // Le moteur appelle ce callback depuis son thread : Platform.runLater ramène la mise à jour dans JavaFX
+        simulation.surTick(etat -> Platform.runLater(() ->
+                libelleCapteurs.setText(String.format("%s   |   Extérieur : %.1f °C   |   Luminosité : %.0f %%",
+                        etat.heure().toLocalTime().withSecond(0),
+                        etat.temperatureExterieure(),
+                        etat.luminosite()))));
+
+        simulation.demarrer();
+        simulation.mettrePause(); // démarrage en pause, l'utilisateur lance avec « Lancer »
 
         List<Maison> maisons = maisonDao.trouverParProprietaire(utilisateur.getId());
         if (maisons.isEmpty()) {
