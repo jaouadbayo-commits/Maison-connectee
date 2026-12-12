@@ -2,6 +2,7 @@ package com.maison.dao;
 
 import com.maison.model.Maison;
 import com.maison.model.TypeAppareil;
+import com.maison.service.ElementIntrouvableException;
 import com.maison.service.MaisonException;
 import com.maison.util.DatabaseConnection;
 
@@ -13,7 +14,7 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Créations et listes de référence pour les maisons, pièces et appareils (RF6, RF7, RF8, RF9). */
+/** Créations, suppressions et listes de référence pour les maisons, pièces et appareils (RF6 à RF9). */
 public class GestionDao {
 
     private static final String SQL_MAISONS =
@@ -21,6 +22,9 @@ public class GestionDao {
 
     private static final String SQL_TYPES =
             "SELECT id, libelle, puissance_par_defaut, essentiel FROM type_appareil ORDER BY id";
+
+    private static final String SQL_SUPPRIMER_APPAREIL =
+            "DELETE FROM appareil WHERE id = ?";
 
     public int creerMaison(String nom, String adresse, int idProprietaire) {
         return inserer("INSERT INTO maison (nom, adresse, id_proprietaire, seuil_journalier_kwh) " +
@@ -35,6 +39,19 @@ public class GestionDao {
     public int creerAppareil(String nom, int idType, int idPiece, double puissanceW, boolean essentiel) {
         return inserer("INSERT INTO appareil (nom, id_type, id_piece, puissance_w, etat, parametre, essentiel) " +
                 "VALUES (?, ?, ?, ?, FALSE, 0, ?)", nom, idType, idPiece, puissanceW, essentiel);
+    }
+
+    /** Supprime un appareil. Les actions de scénarios et de règles qui le ciblent sont supprimées par cascade (RG8). */
+    public void supprimerAppareil(int idAppareil) {
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(SQL_SUPPRIMER_APPAREIL)) {
+            ps.setInt(1, idAppareil);
+            if (ps.executeUpdate() == 0) {
+                throw new ElementIntrouvableException("Appareil introuvable : " + idAppareil);
+            }
+        } catch (SQLException e) {
+            throw new MaisonException("Suppression de l'appareil impossible", e);
+        }
     }
 
     public List<Maison> trouverMaisons() {

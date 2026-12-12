@@ -1,5 +1,6 @@
 package com.maison.controller;
 
+import com.maison.model.Appareil;
 import com.maison.model.Maison;
 import com.maison.model.Piece;
 import com.maison.model.TypeAppareil;
@@ -11,6 +12,7 @@ import javafx.geometry.Insets;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -26,7 +28,7 @@ import javafx.util.StringConverter;
 import java.util.List;
 import java.util.function.Function;
 
-/** Fenêtre « Gestion des maisons » : création de maisons, pièces et appareils (RF6, RF7, RF9). */
+/** Fenêtre « Gestion des maisons » : création et suppression de maisons, pièces et appareils (RF6 à RF9). */
 public class GestionMaisonController {
 
     private final GestionMaisonService service = new GestionMaisonService();
@@ -42,7 +44,7 @@ public class GestionMaisonController {
                 new Tab("Appareils", ongletAppareils()));
         onglets.getTabs().forEach(t -> t.setClosable(false));
 
-        fenetre.setScene(new Scene(onglets, 640, 520));
+        fenetre.setScene(new Scene(onglets, 640, 560));
         fenetre.show();
     }
 
@@ -136,7 +138,6 @@ public class GestionMaisonController {
         maison.valueProperty().addListener((obs, ancien, m) ->
                 piece.getItems().setAll(m == null ? List.of() : service.pieces(m)));
 
-        // Déclaré avant le listener du type, qui le met à jour
         CheckBox essentiel = new CheckBox("Appareil essentiel");
 
         ComboBox<TypeAppareil> type = new ComboBox<>();
@@ -151,16 +152,40 @@ public class GestionMaisonController {
         TextField puissance = new TextField();
         puissance.setPromptText("Laisser vide : puissance du type");
 
+        // Liste des appareils de la pièce choisie (suppression, RG8)
+        ListView<Appareil> liste = new ListView<>();
+        liste.setPrefHeight(120);
+        piece.valueProperty().addListener((obs, ancien, p) ->
+                liste.getItems().setAll(p == null ? List.of() : service.appareils(p)));
+
+        Button supprimer = new Button("Supprimer l'appareil sélectionné");
+        supprimer.setMaxWidth(Double.MAX_VALUE);
+        supprimer.setDisable(true);
+        liste.getSelectionModel().selectedItemProperty().addListener((obs, ancien, a) ->
+                supprimer.setDisable(a == null));
+        supprimer.setOnAction(e -> {
+            Appareil selection = liste.getSelectionModel().getSelectedItem();
+            Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Supprimer « " + selection.getNom() + " » ? Il sera retiré des scénarios et règles qui l'utilisent.");
+            confirmation.setHeaderText("Confirmation");
+            if (confirmation.showAndWait().orElse(null) == ButtonType.OK) {
+                try {
+                    service.supprimerAppareil(selection);
+                    liste.getItems().setAll(service.appareils(piece.getValue()));
+                } catch (MaisonException ex) {
+                    erreur(ex.getMessage());
+                }
+            }
+        });
+
         Button creer = new Button("Créer l'appareil");
         creer.setOnAction(e -> {
             try {
                 Double watts = puissance.getText().isBlank() ? null : nombre(puissance.getText());
                 service.creerAppareil(nom.getText(), type.getValue(), piece.getValue(), watts, essentiel.isSelected());
+                liste.getItems().setAll(service.appareils(piece.getValue()));
                 nom.clear();
                 puissance.clear();
-                Alert ok = new Alert(Alert.AlertType.INFORMATION, "Appareil créé.");
-                ok.setHeaderText("Appareils");
-                ok.showAndWait();
             } catch (MaisonException ex) {
                 erreur(ex.getMessage());
             }
@@ -177,7 +202,7 @@ public class GestionMaisonController {
         grille.add(essentiel, 1, 5);
         grille.add(creer, 1, 6);
 
-        VBox contenu = new VBox(10, grille);
+        VBox contenu = new VBox(10, grille, new Label("Appareils de la pièce"), liste, supprimer);
         contenu.setPadding(new Insets(15));
         return contenu;
     }
@@ -212,7 +237,7 @@ public class GestionMaisonController {
 
     private void erreur(String message) {
         Alert alerte = new Alert(Alert.AlertType.ERROR, message);
-        alerte.setHeaderText("Création impossible");
+        alerte.setHeaderText("Opération impossible");
         alerte.showAndWait();
     }
 }

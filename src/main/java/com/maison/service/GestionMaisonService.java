@@ -1,8 +1,10 @@
 package com.maison.service;
 
+import com.maison.dao.AppareilDao;
 import com.maison.dao.GestionDao;
 import com.maison.dao.PieceDao;
 import com.maison.dao.UtilisateurDao;
+import com.maison.model.Appareil;
 import com.maison.model.Maison;
 import com.maison.model.Piece;
 import com.maison.model.Role;
@@ -12,11 +14,12 @@ import com.maison.util.Session;
 
 import java.util.List;
 
-/** Création des maisons, pièces et appareils par l'administrateur (RF6, RF7, RF9). */
+/** Création, suppression et lecture des maisons, pièces et appareils par l'administrateur (RF6 à RF9). */
 public class GestionMaisonService {
 
     private final GestionDao gestionDao = new GestionDao();
     private final PieceDao pieceDao = new PieceDao();
+    private final AppareilDao appareilDao = new AppareilDao();
     private final UtilisateurDao utilisateurDao = new UtilisateurDao();
 
     private void verifierAdmin() {
@@ -46,6 +49,12 @@ public class GestionMaisonService {
     public List<Piece> pieces(Maison maison) {
         verifierAdmin();
         return pieceDao.trouverParMaison(maison.getId());
+    }
+
+    /** Appareils d'une pièce, pour l'écran de suppression. */
+    public List<Appareil> appareils(Piece piece) {
+        verifierAdmin();
+        return appareilDao.trouverParPiece(piece.getId());
     }
 
     /** RF6 : crée une maison rattachée à un résident. */
@@ -92,5 +101,14 @@ public class GestionMaisonService {
             throw new ValidationException("La puissance doit être comprise entre 0 et 5000 W.");
         }
         return gestionDao.creerAppareil(nom.trim(), type.getId(), piece.getId(), puissance, essentiel);
+    }
+
+    /** RG8 : suppression d'un appareil. La confirmation est demandée par l'interface avant l'appel. */
+    public void supprimerAppareil(Appareil appareil) {
+        verifierAdmin();
+        if (appareil == null) {
+            throw new ValidationException("Choisissez un appareil à supprimer.");
+        }
+        gestionDao.supprimerAppareil(appareil.getId());
     }
 }
