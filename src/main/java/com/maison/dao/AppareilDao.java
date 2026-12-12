@@ -1,6 +1,7 @@
 package com.maison.dao;
 
 import com.maison.model.Appareil;
+import com.maison.service.ElementIntrouvableException;
 import com.maison.service.MaisonException;
 import com.maison.util.DatabaseConnection;
 
@@ -11,12 +12,15 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Accès à la table appareil (RF9, RF11). */
+/** Accès à la table appareil (RF9, RF10, RF11). */
 public class AppareilDao {
 
     private static final String SQL_PAR_PIECE =
             "SELECT id, nom, id_type, id_piece, puissance_w, etat, parametre, essentiel " +
                     "FROM appareil WHERE id_piece = ? ORDER BY id";
+
+    private static final String SQL_MAJ_ETAT =
+            "UPDATE appareil SET etat = ?, parametre = ? WHERE id = ?";
 
     /** Appareils d'une pièce. */
     public List<Appareil> trouverParPiece(int idPiece) {
@@ -42,5 +46,22 @@ public class AppareilDao {
             throw new MaisonException("Lecture des appareils impossible", e);
         }
         return appareils;
+    }
+
+    /** Enregistre l'état et le paramètre d'un appareil (RF10). */
+    public void mettreAJourEtatEtParametre(Appareil appareil) {
+        try (Connection c = DatabaseConnection.getConnection();
+             PreparedStatement ps = c.prepareStatement(SQL_MAJ_ETAT)) {
+
+            ps.setBoolean(1, appareil.isEtat());
+            ps.setDouble(2, appareil.getParametre());
+            ps.setInt(3, appareil.getId());
+
+            if (ps.executeUpdate() == 0) {
+                throw new ElementIntrouvableException("Appareil introuvable : " + appareil.getId());
+            }
+        } catch (SQLException e) {
+            throw new MaisonException("Mise à jour de l'appareil impossible", e);
+        }
     }
 }

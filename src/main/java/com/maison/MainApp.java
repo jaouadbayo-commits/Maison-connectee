@@ -8,14 +8,18 @@ import com.maison.model.Appareil;
 import com.maison.model.Maison;
 import com.maison.model.Piece;
 import com.maison.model.Utilisateur;
+import com.maison.service.CommandeService;
+import com.maison.service.MaisonException;
 import com.maison.util.Session;
 import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -30,6 +34,7 @@ public class MainApp extends Application {
     private final MaisonDao maisonDao = new MaisonDao();
     private final PieceDao pieceDao = new PieceDao();
     private final AppareilDao appareilDao = new AppareilDao();
+    private final CommandeService commandeService = new CommandeService();
     private Stage stage;
 
     @Override
@@ -72,14 +77,54 @@ public class MainApp extends Application {
             ListView<Appareil> listeAppareils = new ListView<>();
             listeAppareils.setPrefWidth(350);
 
+            // Commandes : bascule, puis réglage du paramètre
+            Button bascule = new Button("Allumer / Éteindre");
+            bascule.setMaxWidth(Double.MAX_VALUE);
+
+            TextField champParametre = new TextField();
+            champParametre.setPromptText("Valeur (0-100, thermostat 10-30)");
+            HBox.setHgrow(champParametre, Priority.ALWAYS);
+
+            Button appliquer = new Button("Appliquer");
+            HBox ligneParametre = new HBox(8, champParametre, appliquer);
+
+            bascule.setDisable(true);
+            champParametre.setDisable(true);
+            appliquer.setDisable(true);
+
             listePieces.getSelectionModel().selectedItemProperty().addListener((obs, ancien, piece) -> {
                 if (piece != null) {
                     listeAppareils.getItems().setAll(appareilDao.trouverParPiece(piece.getId()));
                 }
             });
 
+            listeAppareils.getSelectionModel().selectedItemProperty().addListener((obs, ancien, appareil) -> {
+                boolean rien = appareil == null;
+                bascule.setDisable(rien);
+                champParametre.setDisable(rien);
+                appliquer.setDisable(rien);
+                if (appareil != null) {
+                    champParametre.setText(String.valueOf(Math.round(appareil.getParametre())));
+                }
+            });
+
+            bascule.setOnAction(e -> {
+                Appareil appareil = listeAppareils.getSelectionModel().getSelectedItem();
+                commander(appareil, !appareil.isEtat(), appareil.getParametre(), listePieces, listeAppareils);
+            });
+
+            appliquer.setOnAction(e -> {
+                Appareil appareil = listeAppareils.getSelectionModel().getSelectedItem();
+                try {
+                    double valeur = Double.parseDouble(champParametre.getText().trim().replace(',', '.'));
+                    commander(appareil, appareil.isEtat(), valeur, listePieces, listeAppareils);
+                } catch (NumberFormatException ex) {
+                    afficherErreur("Saisissez un nombre pour le paramètre.");
+                }
+            });
+
             VBox gauche = new VBox(8, new Label("Pièces"), listePieces);
-            VBox droite = new VBox(8, new Label("Appareils"), listeAppareils);
+            VBox droite = new VBox(8, new Label("Appareils"), listeAppareils, bascule, ligneParametre);
 
             racine.setLeft(gauche);
             racine.setCenter(droite);
@@ -87,7 +132,28 @@ public class MainApp extends Application {
         }
 
         stage.setTitle("Maison connectée - " + utilisateur.getPrenom() + " " + utilisateur.getNom());
-        stage.setScene(new Scene(racine, 700, 450));
+        stage.setScene(new Scene(racine, 750, 480));
+    }
+
+    /** Envoie la commande au service, puis recharge la liste en gardant l'appareil sélectionné. */
+    private void commander(Appareil appareil, boolean etat, double parametre,
+                           ListView<Piece> listePieces, ListView<Appareil> listeAppareils) {
+        try {
+            commandeService.commander(appareil, etat, parametre);
+
+            int index = listeAppareils.getSelectionModel().getSelectedIndex();
+            Piece piece = listePieces.getSelectionModel().getSelectedItem();
+            listeAppareils.getItems().setAll(appareilDao.trouverParPiece(piece.getId()));
+            listeAppareils.getSelectionModel().select(index);
+        } catch (MaisonException ex) {
+            afficherErreur(ex.getMessage());
+        }
+    }
+
+    private void afficherErreur(String message) {
+        Alert alerte = new Alert(Alert.AlertType.ERROR, message);
+        alerte.setHeaderText("Commande impossible");
+        alerte.showAndWait();
     }
 
     /** Vide la session puis renvoie à l'écran de connexion. */
