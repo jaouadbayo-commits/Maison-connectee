@@ -1,5 +1,6 @@
 package com.maison;
 
+import com.maison.controller.DashboardController;
 import com.maison.controller.LoginController;
 import com.maison.dao.AppareilDao;
 import com.maison.dao.MaisonDao;
@@ -11,6 +12,7 @@ import com.maison.model.Piece;
 import com.maison.model.Scenario;
 import com.maison.model.Utilisateur;
 import com.maison.service.CommandeService;
+import com.maison.service.DashboardService;
 import com.maison.service.MaisonException;
 import com.maison.service.ScenarioService;
 import com.maison.util.Session;
@@ -40,6 +42,7 @@ public class MainApp extends Application {
     private final ScenarioDao scenarioDao = new ScenarioDao();
     private final CommandeService commandeService = new CommandeService();
     private final ScenarioService scenarioService = new ScenarioService();
+    private final DashboardService dashboardService = new DashboardService();
     private Stage stage;
 
     @Override
@@ -53,7 +56,7 @@ public class MainApp extends Application {
         BorderPane racine = new BorderPane();
         racine.setPadding(new Insets(15));
 
-        // Barre du haut : titre à gauche, bouton de déconnexion à droite
+        // Barre du haut : titre, tableau de bord et déconnexion
         Label titre = new Label("Bienvenue " + utilisateur.getPrenom());
         titre.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
@@ -74,6 +77,17 @@ public class MainApp extends Application {
         } else {
             Maison maison = maisons.get(0);
             titre.setText("Maison : " + maison.getNom() + " - " + maison.getAdresse());
+
+            // Tableau de bord (RF24, RF25)
+            Button tableauBord = new Button("Tableau de bord");
+            tableauBord.setOnAction(e -> {
+                try {
+                    DashboardController.afficher(stage, dashboardService.charger(maison.getId()));
+                } catch (MaisonException ex) {
+                    afficherErreur(ex.getMessage());
+                }
+            });
+            barre.getChildren().add(2, tableauBord); // avant « Se déconnecter »
 
             ListView<Piece> listePieces = new ListView<>();
             listePieces.setPrefWidth(250);
@@ -144,7 +158,6 @@ public class MainApp extends Application {
                 Scenario scenario = listeScenarios.getSelectionModel().getSelectedItem();
                 try {
                     scenarioService.activer(scenario);
-                    // Recharge les appareils de la pièce affichée, pour voir les changements
                     Piece piece = listePieces.getSelectionModel().getSelectedItem();
                     if (piece != null) {
                         listeAppareils.getItems().setAll(appareilDao.trouverParPiece(piece.getId()));
