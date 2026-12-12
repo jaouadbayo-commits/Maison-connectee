@@ -2,23 +2,22 @@ package com.maison.service;
 
 import com.maison.dao.DashboardDao;
 import com.maison.dao.MaisonDao;
+import com.maison.dao.TarifDao;
+import com.maison.dao.TarifDao.Tarif;
 import com.maison.model.Role;
 import com.maison.model.Utilisateur;
 import com.maison.util.Session;
 
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 
 /** Calcul des statistiques du tableau de bord (RF23, RF24, RG3, RG4). */
 public class DashboardService {
 
-    /** Valeurs de test en DH par kWh : à vérifier avec le tarif officiel. */
-    private static final double PRIX_HEURES_PLEINES = 1.20;
-    private static final double PRIX_HEURES_CREUSES = 0.90;
-
     private final DashboardDao dashboardDao = new DashboardDao();
     private final MaisonDao maisonDao = new MaisonDao();
+    private final TarifDao tarifDao = new TarifDao();
 
     /** Données prêtes à afficher. */
     public record Tableau(
@@ -46,11 +45,12 @@ public class DashboardService {
             }
         }
 
+        // RG4 : le coût se calcule avec les tarifs enregistrés en base
+        List<Tarif> tarifs = tarifDao.trouverTous();
         List<DashboardDao.Releve> releves = dashboardDao.trouverReleves(idMaison);
         double cout = 0;
         for (DashboardDao.Releve r : releves) {
-            double prix = estHeureCreuse(r.dateHeure()) ? PRIX_HEURES_CREUSES : PRIX_HEURES_PLEINES;
-            cout += r.kwh() * prix;
+            cout += r.kwh() * prixPour(r.dateHeure().toLocalTime(), tarifs);
         }
 
         return new Tableau(
@@ -63,9 +63,16 @@ public class DashboardService {
                 cout);
     }
 
-    /** Heures creuses supposées : de 22h à 6h. */
-    static boolean estHeureCreuse(LocalDateTime t) {
-        int heure = t.getHour();
-        return heure >= 22 || heure < 6;
+    /** RG4 : prix applicable à une heure donnée. La plage peut traverser minuit (22h–6h). */
+    static double prixPour(LocalTime heure, List<Tarif> tarifs) {
+        for (Tarif t : tarifs) {
+            boolean dedans = t.debut().isBefore(t.fin())
+                    ? !heure.isBefore(t.debut()) && heure.isBefore(t.fin())
+                    : !heure.isBefore(t.debut()) || heure.isBefore(t.fin());
+            if (dedans) {
+                return t.prixKwh();
+            }
+        }
+        throw new IllegalStateException("Aucun tarif ne couvre l'heure " + heure);
     }
 }

@@ -136,6 +136,9 @@ public class GestionMaisonController {
         maison.valueProperty().addListener((obs, ancien, m) ->
                 piece.getItems().setAll(m == null ? List.of() : service.pieces(m)));
 
+        // Déclaré avant le listener du type, qui le met à jour
+        CheckBox essentiel = new CheckBox("Appareil essentiel");
+
         ComboBox<TypeAppareil> type = new ComboBox<>();
         type.setOnShowing(e -> type.getItems().setAll(service.types()));
         type.valueProperty().addListener((obs, ancien, t) -> {
@@ -147,7 +150,6 @@ public class GestionMaisonController {
         TextField nom = new TextField();
         TextField puissance = new TextField();
         puissance.setPromptText("Laisser vide : puissance du type");
-        CheckBox essentiel = new CheckBox("Appareil essentiel");
 
         Button creer = new Button("Créer l'appareil");
         creer.setOnAction(e -> {

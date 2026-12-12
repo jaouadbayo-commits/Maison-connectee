@@ -277,3 +277,15 @@ INSERT INTO journal (id_utilisateur, type_evenement, detail, date_heure) VALUES
                                                                              (2,    'COMMANDE',  'Allumage de « Lampe salon » (intensité 80)',                NOW() - INTERVAL 1 DAY),
                                                                              (NULL, 'REGLE',     'Règle « Allumer la lampe du salon si sombre » déclenchée',  NOW() - INTERVAL 20 HOUR),
                                                                              (NULL, 'ALERTE',    'Seuil journalier dépassé, appareils non essentiels éteints', NOW() - INTERVAL 1 DAY);
+INSERT INTO tarif (libelle, prix_kwh, heure_debut, heure_fin) VALUES
+                                                                  ('HEURES_PLEINES',  1.2000, '06:00:00', '22:00:00'),
+                                                                  ('HEURES_CREUSES',  0.9000, '22:00:00', '06:00:00');
+-- RG4 : tarifs heures pleines et heures creuses (DH par kWh)
+CREATE TABLE tarif (
+                       id           INT AUTO_INCREMENT PRIMARY KEY,
+                       libelle      ENUM('HEURES_PLEINES','HEURES_CREUSES') NOT NULL UNIQUE,
+                       prix_kwh     DECIMAL(6,4) NOT NULL,
+                       heure_debut  TIME NOT NULL,
+                       heure_fin    TIME NOT NULL,
+                       CONSTRAINT chk_prix CHECK (prix_kwh >= 0)
+) ENGINE=InnoDB;
