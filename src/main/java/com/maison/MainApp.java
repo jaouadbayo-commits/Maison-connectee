@@ -2,6 +2,7 @@ package com.maison;
 
 import com.maison.controller.AdminController;
 import com.maison.controller.DashboardController;
+import com.maison.controller.GestionMaisonController;
 import com.maison.controller.JournalController;
 import com.maison.controller.LoginController;
 import com.maison.controller.RegleController;
@@ -101,6 +102,11 @@ public class MainApp extends Application {
             Button journal = new Button("Journal");
             journal.setOnAction(e -> new JournalController().afficher(stage));
             barre.getChildren().add(2, journal);
+
+            // Gestion des maisons, pièces et appareils (RF6, RF7, RF9)
+            Button gestion = new Button("Gestion des maisons");
+            gestion.setOnAction(e -> new GestionMaisonController().afficher(stage));
+            barre.getChildren().add(2, gestion);
         }
 
         // Bandeau de simulation : boutons Lancer / Pause et état des capteurs (RF20, RF21)
